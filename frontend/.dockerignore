@@ -1,0 +1,4 @@
+node_modules
+.next
+.mcp.json
+npm-debug.log*

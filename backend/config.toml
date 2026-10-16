@@ -1,0 +1,41 @@
+# Score-capture tuning knobs. Every key can also be overridden per job from the
+# "Advanced settings" panel in the web UI. Section names are only for grouping:
+# all keys live in one flat namespace.
+
+[sampling]
+sample_fps = 3.0            # frames per second analysed
+compare_width = 480         # ink masks are downscaled to this width for comparisons
+
+[ink]
+ink_gray_max = 110          # pixel is "ink" if gray < this ...
+ink_sat_max = 60            # ... and HSV saturation < this (drops the coloured cursor / highlighted notes)
+ink_dark_chroma_max = 28    # very dark pixels have unstable HSV saturation; also accept them when max(BGR)-min(BGR) < this
+clean_gray_max = 165        # looser gray threshold used when rendering the clean black-on-white output
+min_ink_fraction = 0.003    # frames with less ink than this (fraction of ROI) are treated as "no score"
+max_ink_fraction = 0.35     # frames with more ink than this are treated as "no score" (dark intro, video of hands...)
+
+[change]
+# Ratios are changed-ink / union-ink on "symbol" masks (staff lines removed, coloured
+# cursor regions ignored), so a single replaced line or a few changed notes still register.
+change_threshold = 0.15     # above this vs the current page (globally OR inside any system band) => new page
+stable_threshold = 0.03     # frame-to-frame change must stay below this ...
+stable_duration = 1.0       # ... for this long (3 samples at 3 fps) before a candidate is accepted
+
+[dedup]
+phash_max_distance = 8      # max Hamming distance (worst of 6 tiles, 64-bit pHash each) to call two systems duplicates
+dup_overlap_min = 0.85      # AND the shift-tolerant ink overlap must be at least this
+
+[detection]
+require_staff = true        # reject stable frames in which no staff (4-7 evenly spaced long lines) is found
+staff_line_min_width = 0.25 # a staff line must cover this fraction of the ROI width
+
+[output]
+clean_output = true         # default for "binarize to pure black on white" in the UI
+clean_vote = 0.3            # in clean mode a pixel is ink if it was ink in >= this fraction of the page's frames
+max_video_height = 1080     # yt-dlp download cap
+omr_auto = true             # read the notes (homr) of every new piano song, for playback and note lookup
+preview_fraction = 0.10     # default preview frame position
+
+[debug]
+debug = false               # save every candidate frame + system with the accept/reject reason
+debug_save_all_frames = false

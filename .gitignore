@@ -1,0 +1,11 @@
+data/
+backend/data/
+backend/.venv/
+backend/tests/fixtures-local/
+**/__pycache__/
+.pytest_cache/
+*.log
+frontend/node_modules/
+frontend/.next/
+.env
+*.tsbuildinfo

@@ -1,0 +1,10 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+yt-dlp[default]>=2025.11.12
+opencv-python-headless>=4.9,<5
+numpy>=1.26
+pillow>=10.3
+imagehash>=4.3
+reportlab>=4.1
+homr>=0.7,<0.8
