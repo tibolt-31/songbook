@@ -1,0 +1,7 @@
+# Local only: `docker compose up` merges this file automatically and publishes the app on
+# http://localhost:3000 (change with SCORECAP_PORT in .env). Dokploy deploys with an
+# explicit compose path, so it never loads this file.
+services:
+  frontend:
+    ports:
+      - "${SCORECAP_PORT:-3000}:3000"

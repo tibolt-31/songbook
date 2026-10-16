@@ -31,7 +31,7 @@ Open <http://localhost:3000>. To use another port, copy `.env.example` to `.env`
 | What | Where |
 |---|---|
 | Songbook DB, PDFs, line images, recognised scores | named volume `scorecap-data` (mounted at `/data`) |
-| Settings | `backend/config.toml`, mounted read-only — edit, then `docker compose restart backend` |
+| Settings | `backend/config.toml`, built into the image — edit, then `docker compose up -d --build` |
 | Logs | `docker compose logs -f backend` / `frontend` |
 
 - Only the frontend is published; it proxies `/api/*` to the backend over the compose network.
@@ -40,11 +40,29 @@ Open <http://localhost:3000>. To use another port, copy `.env.example` to `.env`
 - Note recognition (homr) uses ~1–2 GB RAM per song while it runs; give Docker at least 4 GB.
 - **Import songs from local development** (`backend/data`) into the volume:
   `scripts/import-data.sh` (or pass another data folder as argument).
-- **Backup**: `docker run --rm -v scorecap_scorecap-data:/data -v "$PWD":/backup alpine tar czf /backup/scorecap-data.tgz -C /data .`
+- **Backup**: `docker compose exec backend tar czf - -C /data . > scorecap-data.tgz`
+- `docker-compose.yml` is the production stack (no published ports); `docker-compose.override.yml`
+  only adds the local port and is merged automatically by `docker compose up`.
 - **Update yt-dlp** when YouTube downloads start failing: bump it in `backend/requirements.txt`,
   regenerate `backend/requirements.lock` with
   `uv pip compile backend/requirements.txt --universal --python-version 3.12 -o backend/requirements.lock`,
   then `docker compose up -d --build`.
+
+**Dokploy**
+
+1. *Create Service → Compose*, provider GitHub (or Git) → this repository, branch `main`,
+   compose path `./docker-compose.yml`. Leave the type as *Docker Compose*.
+2. *Domains* tab → add your domain on service **`frontend`**, port **`3000`** (enable HTTPS /
+   Let's Encrypt there). Dokploy injects the Traefik labels and the `dokploy-network` itself.
+   Don't add a domain to `backend`: it is only reachable from the frontend.
+3. *Deploy*. The first build takes a few minutes (it downloads homr's ~160 MB models); give the
+   server ≥ 4 GB RAM, since note recognition uses 1–2 GB while it runs.
+4. Songs live in the named volume `scorecap-data`, which survives redeploys; back it up with
+   Dokploy's *Volume Backups*. Domain changes on Compose services need a redeploy.
+
+Notes: the stack never publishes a host port (port 3000 on the host is Dokploy's own
+dashboard), and it has no `container_name`, which Dokploy's logs and metrics rely on. To change
+settings, edit `backend/config.toml` and push (AutoDeploy) or redeploy.
 
 **Locally for development** (Python 3.11+, Node 20.9+; ffmpeg and [deno](https://deno.com)
 recommended for yt-dlp)

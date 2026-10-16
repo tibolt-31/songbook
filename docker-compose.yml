@@ -1,14 +1,15 @@
-name: scorecap
+# Production stack (works as-is on Dokploy: Compose service -> this file).
+# No host ports are published: attach a domain to the `frontend` service, port 3000,
+# in Dokploy's Domains tab and its Traefik proxy routes to it. For local use,
+# docker-compose.override.yml (merged automatically by `docker compose up`) publishes a port.
 
 services:
   backend:
     build: ./backend
-    image: scorecap-backend
     volumes:
-      - scorecap-data:/data                     # SQLite songbook, PDFs, scores, job scratch
-      - ./backend/config.toml:/app/config.toml:ro
+      - scorecap-data:/data # SQLite songbook, PDFs, recognised scores, job scratch
     restart: unless-stopped
-    # not published: only the frontend talks to it, over the compose network
+    # only reachable from the frontend, over the compose network
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 15s
@@ -18,11 +19,10 @@ services:
 
   frontend:
     build: ./frontend
-    image: scorecap-frontend
     environment:
       BACKEND_URL: http://backend:8000
-    ports:
-      - "${SCORECAP_PORT:-3000}:3000"
+    expose:
+      - "3000"
     depends_on:
       backend:
         condition: service_healthy
