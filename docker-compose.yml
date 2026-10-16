@@ -1,7 +1,7 @@
-# Production stack (works as-is on Dokploy: Compose service -> this file).
+# Production stack (works as-is on Dokploy: Compose service -> this file, nothing else).
 # No host ports are published: attach a domain to the `frontend` service, port 3000,
 # in Dokploy's Domains tab and its Traefik proxy routes to it. For local use,
-# docker-compose.override.yml (merged automatically by `docker compose up`) publishes a port.
+# docker-compose.local.yml publishes a port (see .env.example).
 
 services:
   backend:

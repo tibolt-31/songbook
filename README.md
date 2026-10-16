@@ -22,11 +22,11 @@ The browser only talks to the frontend. `frontend/src/app/api/[...path]/route.ts
 Images build for amd64 and arm64 (Apple Silicon, ARM servers).
 
 ```bash
+cp .env.example .env                # local only: publishes the app on a host port
 docker compose up -d --build        # first build: a few minutes (downloads homr's models)
 ```
 
-Open <http://localhost:3000>. To use another port, copy `.env.example` to `.env` and set
-`SCORECAP_PORT`.
+Open <http://localhost:3000> (change `SCORECAP_PORT` in `.env` for another port).
 
 | What | Where |
 |---|---|
@@ -41,8 +41,8 @@ Open <http://localhost:3000>. To use another port, copy `.env.example` to `.env`
 - **Import songs from local development** (`backend/data`) into the volume:
   `scripts/import-data.sh` (or pass another data folder as argument).
 - **Backup**: `docker compose exec backend tar czf - -C /data . > scorecap-data.tgz`
-- `docker-compose.yml` is the production stack (no published ports); `docker-compose.override.yml`
-  only adds the local port and is merged automatically by `docker compose up`.
+- `docker-compose.yml` is the production stack and publishes no host port; `docker-compose.local.yml`
+  adds the local port and is only used when `.env` (from `.env.example`) lists it in `COMPOSE_FILE`.
 - **Update yt-dlp** when YouTube downloads start failing: bump it in `backend/requirements.txt`,
   regenerate `backend/requirements.lock` with
   `uv pip compile backend/requirements.txt --universal --python-version 3.12 -o backend/requirements.lock`,

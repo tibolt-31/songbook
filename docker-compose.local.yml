@@ -1,0 +1,8 @@
+# Local only: publishes the app on http://localhost:3000 (change with SCORECAP_PORT).
+# Not loaded automatically, so deployments (Dokploy) never publish a host port. Enable it with
+#   cp .env.example .env      (sets COMPOSE_FILE) and then: docker compose up -d --build
+# or explicitly: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+services:
+  frontend:
+    ports:
+      - "${SCORECAP_PORT:-3000}:3000"
