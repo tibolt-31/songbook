@@ -104,7 +104,8 @@ def _staff_line_rows(mask: np.ndarray, min_width: float) -> list[float]:
     k = max(8, w // 25)
     horiz = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_OPEN,
                              cv2.getStructuringElement(cv2.MORPH_RECT, (k, 1)))
-    rows = horiz.sum(axis=1) >= min_width * w
+    sums = horiz.sum(axis=1)
+    rows = sums >= min_width * w
     max_thick = max(4, int(h * 0.015))
     centres, y = [], 0
     while y < h:
@@ -112,8 +113,13 @@ def _staff_line_rows(mask: np.ndarray, min_width: float) -> list[float]:
             start = y
             while y < h and rows[y]:
                 y += 1
-            if y - start <= max_thick:
-                centres.append((start + y - 1) / 2)
+            # A beam lying on a staff line makes the run thicker. The staff line spans the whole
+            # staff, a beam only a few notes: keep the rows nearly as long as the longest one.
+            run = sums[start:y]
+            keep = np.nonzero(run >= 0.8 * run.max())[0]
+            top, bottom = start + int(keep[0]), start + int(keep[-1])
+            if bottom - top + 1 <= max_thick:
+                centres.append((top + bottom) / 2)
         else:
             y += 1
     return centres
