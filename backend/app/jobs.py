@@ -13,8 +13,10 @@ from pathlib import Path
 import cv2
 
 from . import ink, omr, pdf, pipeline, video
-from .config import Settings
+from .config import Settings, parse_time_signature
 from .db import SongDB
+
+TIME_SIGNATURE_FILE = "time_signature.txt"
 
 
 @dataclass
@@ -34,6 +36,7 @@ class Job:
     roi: tuple[int, int, int, int] | None = None
     systems: list[dict] = field(default_factory=list)
     debug: bool = False
+    time_signature: str = ""
 
     def public(self) -> dict:
         return {
@@ -130,6 +133,7 @@ class JobManager:
         job.roi = (x, y, w, h)
         settings = self.settings.with_overrides(overrides)
         job.debug = settings.debug
+        job.time_signature = settings.time_signature
         job.status, job.message, job.progress, job.systems = "processing", "Analysing frames…", 0.0, []
         self._run(job, self._process, settings)
 
@@ -171,6 +175,8 @@ class JobManager:
             dst = folder / f"{n:03d}.png"
             shutil.copy(self.system_image(job, i, "clean" if clean else "color"), dst)
             images.append(dst)
+        if job.time_signature:  # read back by the note recognition, including later retries
+            (folder / TIME_SIGNATURE_FILE).write_text(job.time_signature, encoding="utf-8")
         song = pdf.Song(title=title, images=images, subtitle=job.source_url)
         n_pages = pdf.render_song(song, folder / "song.pdf")
         # stored relative to DATA_DIR (POSIX separators) so the data folder can move,
@@ -193,7 +199,9 @@ class JobManager:
         self.db.set_omr(song_id, "running", "Reading the notes… this takes about a minute per page.")
         try:
             folder = self.song_folder(row)
-            omr.recognize(self.song_obj(row).images, folder, row["title"])
+            forced = folder / TIME_SIGNATURE_FILE
+            sig = parse_time_signature(forced.read_text(encoding="utf-8")) if forced.exists() else None
+            omr.recognize(self.song_obj(row).images, folder, row["title"], sig)
             self.db.set_omr(song_id, "done", "")
         except Exception as exc:  # surfaced in the UI, with a retry button
             traceback.print_exc()

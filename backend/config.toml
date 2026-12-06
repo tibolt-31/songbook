@@ -33,6 +33,7 @@ staff_line_min_width = 0.25 # a staff line must cover this fraction of the ROI w
 clean_output = true         # default for "binarize to pure black on white" in the UI
 clean_vote = 0.3            # in clean mode a pixel is ink if it was ink in >= this fraction of the page's frames
 max_video_height = 1080     # yt-dlp download cap
+time_signature = ""         # force the time signature of the recognised score ("4/4", "3/4"...); "" = as recognised by homr
 omr_auto = true             # read the notes (homr) of every new piano song, for playback and note lookup
 preview_fraction = 0.10     # default preview frame position
 

@@ -20,6 +20,7 @@ const FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "clean_gray_max", label: "Clean output darkness", hint: "Raise if notes are missing in clean output" },
   { key: "clean_vote", label: "Clean vote fraction", hint: "Lower if highlighted notes disappear" },
   { key: "require_staff", label: "Require staff lines", hint: "Ignore frames without a staff (intros)" },
+  { key: "time_signature", label: "Bar duration (time signature)", hint: "e.g. 4/4 or 3/4 for the playback. Empty = detected automatically" },
   { key: "debug", label: "Debug mode", hint: "Save every candidate with the reason" },
 ]
 
@@ -50,6 +51,20 @@ export function AdvancedSettings({ value, onChange }: { value: Settings; onChang
                   <span className="text-xs font-normal text-muted-foreground">{hint}</span>
                 </Label>
                 <Switch id={id} checked={v} onCheckedChange={(c) => onChange({ ...value, [key]: c })} />
+              </div>
+            ) : typeof v === "string" ? (
+              <div key={key} className="grid gap-1.5">
+                <Label htmlFor={id}>{label}</Label>
+                <Input
+                  id={id}
+                  type="text"
+                  inputMode="text"
+                  placeholder="auto"
+                  value={v}
+                  onChange={(e) => onChange({ ...value, [key]: e.target.value })}
+                  className="h-9 rounded-full bg-sheet px-4"
+                />
+                <span className="text-xs text-muted-foreground">{hint}</span>
               </div>
             ) : (
               <div key={key} className="grid gap-1.5">

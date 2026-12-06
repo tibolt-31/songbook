@@ -68,6 +68,27 @@ def _measure_length(measure: ET.Element, divisions: int, time: tuple[int, int]) 
     return int(Fraction(beats * 4, beat_type) * divisions)
 
 
+def _force_time_signature(part: ET.Element, sig: tuple[int, int]) -> None:
+    """Replace whatever time signatures homr read by one signature, written in the first bar."""
+    measures = part.findall("measure")
+    for measure in measures:
+        for attrs in measure.findall("attributes"):
+            for t in attrs.findall("time"):
+                attrs.remove(t)
+    if not measures:
+        return
+    attrs = measures[0].find("attributes")
+    if attrs is None:
+        attrs = ET.Element("attributes")
+        measures[0].insert(0, attrs)
+    time = ET.Element("time")
+    ET.SubElement(time, "beats").text = str(sig[0])
+    ET.SubElement(time, "beat-type").text = str(sig[1])
+    # MusicXML order inside <attributes>: divisions, key, time, staves, clef...
+    after = max((i for i, el in enumerate(attrs) if el.tag in ("divisions", "key")), default=-1)
+    attrs.insert(after + 1, time)
+
+
 def _fix_overfull_rests(part: ET.Element) -> None:
     """homr writes a whole-bar rest as a 'whole' rest even in 3/4 or in a pickup bar;
     such a rest is longer than the bar and breaks playback timing. Shrink it to the bar."""
@@ -211,7 +232,7 @@ def _add_accidentals(part: ET.Element) -> None:
             note.insert(pos + 1, acc)
 
 
-def merge_scores(files: list[Path], title: str) -> ET.ElementTree:
+def merge_scores(files: list[Path], title: str, time_signature: tuple[int, int] | None = None) -> ET.ElementTree:
     trees = [ET.parse(f) for f in files]
     root = trees[0].getroot()
     part = root.find("part")
@@ -224,6 +245,8 @@ def merge_scores(files: list[Path], title: str) -> ET.ElementTree:
                 part.append(copy.deepcopy(m))
     for n, m in enumerate(part.findall("measure"), start=1):
         m.set("number", str(n))
+    if time_signature:
+        _force_time_signature(part, time_signature)
     _fix_overfull_rests(part)
     _canonical_voices(part)
     _add_accidentals(part)
@@ -239,7 +262,7 @@ def merge_scores(files: list[Path], title: str) -> ET.ElementTree:
     return ET.ElementTree(root)
 
 
-def recognize(images: list[Path], out_dir: Path, title: str) -> Path:
+def recognize(images: list[Path], out_dir: Path, title: str, time_signature: tuple[int, int] | None = None) -> Path:
     """Run OMR on the song's lines and write out_dir/score.musicxml."""
     work = Path(tempfile.mkdtemp(prefix="omr-"))
     try:
@@ -248,7 +271,7 @@ def recognize(images: list[Path], out_dir: Path, title: str) -> Path:
             img = work / f"page{i:02d}.png"
             cv2.imwrite(str(img), page)
             results.append(_run_homr(img))
-        tree = merge_scores(results, title)
+        tree = merge_scores(results, title, time_signature)
         if not tree.getroot().findall(".//note/pitch"):
             raise OmrError("No notes were recognised")
         out = out_dir / SCORE_FILE

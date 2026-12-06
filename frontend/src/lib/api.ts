@@ -49,7 +49,7 @@ export type OmrStatus = "none" | "queued" | "running" | "done" | "error"
 
 export type Stats = Record<Instrument, { songs: number; lines: number; pages: number }>
 
-export type Settings = Record<string, number | boolean>
+export type Settings = Record<string, number | boolean | string>
 
 export class ApiError extends Error {}
 

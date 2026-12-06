@@ -11,6 +11,24 @@ CONFIG_PATH = Path(os.environ.get("SCORECAP_CONFIG", ROOT / "config.toml"))
 DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data")).resolve()
 
 
+def parse_time_signature(text: str) -> tuple[int, int] | None:
+    """"4/4" -> (4, 4); an empty text means "keep what was recognised"."""
+    text = text.strip()
+    if not text:
+        return None
+    try:
+        beats, beat_type = (int(part) for part in text.split("/"))
+    except ValueError:
+        raise ValueError(f"time signature must look like 4/4, got {text!r}") from None
+    if not 1 <= beats <= 32 or beat_type not in (1, 2, 4, 8, 16, 32):
+        raise ValueError(f"unsupported time signature {text!r}")
+    return beats, beat_type
+
+
+def format_time_signature(sig: tuple[int, int] | None) -> str:
+    return f"{sig[0]}/{sig[1]}" if sig else ""
+
+
 @dataclass(frozen=True)
 class Settings:
     sample_fps: float = 3.0
@@ -32,6 +50,7 @@ class Settings:
     clean_vote: float = 0.3
     max_video_height: int = 1080
     omr_auto: bool = True
+    time_signature: str = ""  # "" = as recognised; "4/4", "3/4"... forces it in the recognised score
     preview_fraction: float = 0.10
     debug: bool = False
     debug_save_all_frames: bool = False
@@ -48,6 +67,8 @@ class Settings:
             typ = types[key]
             if typ is bool:
                 clean[key] = value if isinstance(value, bool) else str(value).lower() in ("1", "true", "yes", "on")
+            elif key == "time_signature":
+                clean[key] = format_time_signature(parse_time_signature(str(value)))
             else:
                 clean[key] = typ(value)
         return replace(self, **clean)

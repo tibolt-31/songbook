@@ -119,3 +119,14 @@ def test_accidentals_follow_key_signature_and_bar(tmp_path):
     assert signs == [None, "natural", None, "sharp"]
     children = [c.tag for c in notes[1]]
     assert children.index("accidental") == children.index("type") + 1  # schema order
+
+
+def test_time_signature_can_be_forced(tmp_path):
+    src = tmp_path / "a.musicxml"
+    src.write_text(PICKUP, encoding="utf-8")
+    tree = omr.merge_scores([src, src], "Title", (4, 4))
+    times = tree.getroot().findall("part/measure/attributes/time")
+    assert len(times) == 1  # one signature, in the first bar
+    assert (times[0].findtext("beats"), times[0].findtext("beat-type")) == ("4", "4")
+    attrs = tree.getroot().find("part/measure/attributes")
+    assert [el.tag for el in attrs][:2] == ["divisions", "time"]
